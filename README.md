@@ -15,8 +15,8 @@ The robot performs real-time line tracking using an array of IR reflectance sens
   
 ## Hardware Used
 - Arduino Uno / Nano
-- 5 IR sensors (QTR or compatible)
-- Motor driver (L298N / L293D)
+- 5 IR sensors 
+- Motor driver L298N
 - 2 DC motors
 - Robot chassis
 - Battery pack
