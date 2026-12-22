@@ -1,82 +1,97 @@
-# Line Following Robot – Arduino Project
+# Real-Time Line Following Robot | Arduino & PID Control
 
-This project is an Arduino-based line-following robot using 5 IR sensors, a PID controller, and dual DC motors. It demonstrates hands-on experience with embedded systems, sensor processing, and real-time control logic.
+An Arduino-based mobile robot that follows a black line using five IR reflectance sensors, closed-loop steering, and two independently driven DC motors. This team project combines embedded programming, control theory, and practical hardware–software integration.
 
-## Project Overview
-The robot performs real-time line tracking using an array of IR reflectance sensors to estimate the line’s position relative to the chassis. The control algorithm computes the lateral error—how far the robot deviates from the intended path—and a PID loop converts this error into differential motor outputs. This enables continuous trajectory correction, smooth return to the line, and stable motion even through sharp turns or brief loss of contact.
+**Technologies:** Arduino · C++ · PID/PD Control · PWM · IR Sensors · L298N · DC Motors
 
-## Key Features
-- 5 IR sensors
-- PID-based steering
-- Real-time line position calculation
-- Automatic calibration at startup
-- Stable performance on curves and during line loss
+## Robot in action
 
-  
-## Hardware Used
-- Arduino Uno / Nano
-- 5 IR sensors 
-- Motor driver L298N
-- 2 DC motors
-- Robot chassis
-- Battery pack
+![The physical line-following robot](images/image1.jpeg)
 
-  
-## Technical Summary
-Sensor readings are processed using the QTRSensors library, mapping the line position to a 0–4000 range. A PID controller computes steering corrections based on the real-time error. Motor speeds are controlled via PWM and direction pins for smooth and predictable motion.
+[Watch the robot in action (YouTube video)](https://www.youtube.com/shorts/Qr4VZQx2bH8)
 
-## Control Algorithm
-### PID Overview
-The robot uses a PID controller to adjust its steering based on the line’s position. The **P (Proportional)** term reacts to how far the robot is from the center, the **I (Integral)** term corrects small errors that repeat over time, and the **D (Derivative)** term reduces quick side-to-side movements. By combining these three parts, the controller creates a correction value that adjusts the motor speeds, allowing the robot to follow the line smoothly and remain stable even in sharp turns.
+## How it works
 
-## Development Process
-The robot was developed using an iterative approach: initial prototyping of the sensor array, followed by testing line-position accuracy under different lighting and surface conditions. After achieving consistent readings, the focus shifted to tuning the PID controller to reduce oscillations and improve cornering stability. Each stage included small adjustments to wiring, sampling timing, and motor control until the system reacted smoothly and reliably. This process ensured that the final behavior was not just functional, but stable and predictable in real operating conditions.
+```mermaid
+flowchart LR
+    A["5 IR sensors"] --> B["Estimate line position"]
+    B --> C["Calculate position error"]
+    C --> D["PID steering controller"]
+    D --> E["Left / right PWM and direction"]
+    E --> F["Motor driver and DC motors"]
+    F --> G["Robot motion"]
+    G --> A
+```
 
+1. The sensor array measures surface reflectance. The QTRSensors library maps the black line's estimated position to a range of 0–4000.
+2. The controller calculates lateral error as `2000 - position`.
+3. The proportional, integral and derivative terms generate a steering correction. The current tuning sets the integral gain to zero, so the active behavior is PD control within a PID implementation.
+4. The correction is subtracted from the left motor's base command and added to the right motor's command. PWM controls speed magnitude and direction pins control motor direction.
+5. The control loop repeats continuously as the robot moves.
 
-## Design Decisions
-- Selected a PID control approach to achieve smoother and more stable steering than a basic binary control method.
-- Used a 5-sensor array to improve line position estimation and increase robustness when parts of the line are not fully visible.
-- Chose differential motor control to maintain consistent steering behavior across different speeds and track curvature.
+## Hardware and wiring
 
+| Component | Purpose |
+| --- | --- |
+| Arduino Uno / Nano-compatible board | Runs the firmware and control loop |
+| Five analog IR reflectance sensors | Estimate line position |
+| L298N motor driver | Drives the two DC motors |
+| Two DC motors, chassis and battery | Provide differential-drive motion and power |
 
-## Skills Developed
-The development process strengthened my capabilities in embedded programming, and hardware–software integration:
+### Technical schematic
 
-- Embedded programming: writing real-time code, structuring logic, and implementing a PID controller.
-- Sensor integration: working with analog IR sensors, calibrating them, and processing reflectance data.
-- Electrical circuits and wiring: connecting sensors, motors, and a motor driver, understanding voltage, current, and signal flow.
-- Hardware and software integration: making sure the circuit, sensors, and firmware operate correctly together.
-- Debugging: diagnosing issues such as unstable movement, noise in sensor readings, wiring mistakes, and incorrect PID tuning.
-- System design: planning the robot layout, organizing the project, and documenting the full build.
+![Technical wiring diagram](images/image3.png)
 
-Each part of the project improved my confidence in working with electronics, microcontrollers, and practical problem solving.
+### Wiring overview
 
-## Video
-Watch the robot in action:  
-https://www.youtube.com/shorts/Qr4VZQx2bH8
+![Visual wiring diagram](images/image4.png)
 
-## About This Project
-Developed as part of my exploration into robotics and embedded systems, focusing on control algorithms, microcontroller programming, and practical hardware implementation. This project reflects my interest in engineering, automation, and real-world problem solving.
+Firmware pin assignments:
 
-## License
-MIT License
+| Signal | Arduino pins |
+| --- | --- |
+| IR sensors | A1–A5 |
+| Left motor PWM and direction | D3, D5, D6 |
+| Right motor PWM and direction | D9, D10, D11 |
 
-### Repository Structure
-- `arduino-line-follower.ino` – Main Arduino firmware  
-- `docs/` – Architecture and design documentation  
-- `images/` – Project photos and diagrams  
-- `README.md` – Project overview and instructions  
-- `LICENSE` – MIT License
-  
+## Control algorithm
 
-### Wiring Diagram (Technical Schematic)
-![Technical Wiring Diagram](images/image3.png)
+| Parameter | Firmware setting |
+| --- | --- |
+| Base PWM command | 105 |
+| Maximum PWM magnitude | 145 |
+| Center position | 2000 |
+| Configured Kp / Ki / Kd | 1.65 / 0 / 3.70 |
+| Gain scaling | Each configured gain divided by 10 in the current code |
+| Startup calibration | 400 calibration iterations |
 
+The controller uses the discrete error, accumulated error, and change in error between loops. The loop does not explicitly use a fixed sampling interval, so the gains are implementation-specific.
 
-### Wiring Diagram (Visual)
-![Visual Wiring Diagram](images/image4.png)
+## Engineering challenges and solutions
 
+- **Sensor calibration:** startup calibration establishes a reflectance range for each sensor, and per-sensor thresholds help determine line visibility.
+- **Steering oscillations:** iterative controller tuning balances correction strength and damping.
+- **Motor control:** signed differential commands are limited to the configured maximum before being converted into PWM magnitude and direction.
+- **Integration and debugging:** the robot was assembled and tested as a complete system, bringing together sensor wiring, firmware and motor control.
 
-### Robot Photo
-![Line Follow Robot](images/image1.jpeg)
+## Source code and usage
 
+- [arduino-line-follower.ino](arduino-line-follower.ino) — original Arduino firmware.
+- [images/](images/) — robot photo and wiring diagrams.
+- [LICENSE](LICENSE) — MIT License.
+
+To reproduce the project, install the **QTRSensors** library in the Arduino IDE, open the sketch, choose the appropriate board and port, and verify the wiring and power supply before uploading. During startup calibration, expose the IR sensors to both the line and background. Test with the wheels safely lifted before placing the robot on a track.
+
+## Skills demonstrated
+
+- Embedded C++ and Arduino programming
+- Feedback control and PID/PD tuning
+- PWM and differential DC motor control
+- IR sensor calibration and integration
+- Circuit wiring, system integration and troubleshooting
+
+## Limitations
+
+This is an educational prototype. The current firmware includes line-loss handling, but robust recovery across different tracks and lighting conditions has not been quantitatively validated. Controller timing and gain tuning depend on the implementation and physical robot.
+
+**Author:** Omri Ohana — B.Sc. Electrical and Electronics Engineering student (team project).
